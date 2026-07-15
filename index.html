@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#1A1A2E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Presupuestos">
+<title>Presupuestador de Obras</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0f0f13;--card:#1c1c24;--card2:#252530;--border:#2e2e3a;--border2:#3a3a48;
+  --text:#f0f0f5;--text2:#9999b0;--text3:#5a5a72;
+  --orange:#e67e22;--orange2:#f39c12;--blue:#3498db;--blue2:#5dade2;
+  --green:#27ae60;--green2:#2ecc71;--purple:#8e44ad;--purple2:#9b59b6;
+  --red:#e94560;--gold:#f5a623;
+  --radius:10px;--radius-sm:7px;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:80px}
+
+/* HEADER */
+.header{background:var(--card);border-bottom:1px solid var(--border);padding:12px 16px;position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between}
+.header-title{font-size:17px;font-weight:600;letter-spacing:-.3px}
+.header-sub{font-size:11px;color:var(--text3);margin-top:1px}
+.header-btns{display:flex;gap:8px}
+.icon-btn{background:var(--card2);border:1px solid var(--border);border-radius:8px;color:var(--text2);width:36px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px}
+
+/* NAV */
+.nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--border);display:flex;z-index:100;padding-bottom:env(safe-area-inset-bottom,0)}
+.nav-btn{flex:1;padding:10px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;border:none;background:transparent;color:var(--text3);font-size:10px;font-weight:500;transition:color .15s}
+.nav-btn.active{color:var(--red)}
+.nav-btn svg{width:22px;height:22px;stroke-width:1.8}
+
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin:10px 12px}
+.card+.card{margin-top:0}
+.sec-header{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.7px;margin-bottom:12px;display:flex;align-items:center;gap:7px}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex-shrink:0}
+
+/* INPUTS */
+label .lbl{font-size:11px;color:var(--text2);display:block;margin-bottom:4px}
+input[type=number],input[type=text],textarea{
+  width:100%;background:var(--card2);border:1px solid var(--border2);border-radius:var(--radius-sm);
+  color:var(--text);font-size:14px;padding:9px 10px;outline:none;font-family:inherit;
+  -webkit-appearance:none;appearance:none
+}
+input:focus,textarea:focus{border-color:var(--red);box-shadow:0 0 0 2px rgba(233,69,96,.18)}
+textarea{resize:vertical;min-height:60px}
+.prefix-input{display:flex;border:1px solid var(--border2);border-radius:var(--radius-sm);overflow:hidden;background:var(--card2)}
+.prefix-input span{padding:9px 10px;font-size:13px;font-weight:600;background:var(--border);color:var(--text2);white-space:nowrap}
+.prefix-input input{border:none;border-radius:0;background:transparent;flex:1}
+.prefix-input input:focus{box-shadow:none}
+
+/* GRID */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+
+/* ROWS CORTES */
+.row-corte{display:grid;grid-template-columns:22px 1fr 1fr 52px 28px;gap:5px;align-items:center;margin-bottom:6px}
+.row-pieza{display:grid;grid-template-columns:1fr 1fr 52px 28px;gap:5px;align-items:center;margin-bottom:6px}
+.row-item{display:grid;grid-template-columns:1fr 88px 60px 28px;gap:5px;align-items:center;margin-bottom:6px}
+.col-hdr{font-size:10px;color:var(--text3);text-align:center;margin-bottom:4px}
+
+/* BADGES */
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:10px;font-weight:600}
+.badge-n{background:rgba(255,255,255,.06);color:var(--text3)}
+
+/* BTN ADD */
+.btn-add{width:100%;padding:8px;background:transparent;border:1px dashed var(--border2);border-radius:var(--radius-sm);color:var(--text3);font-size:12px;cursor:pointer;margin-top:6px;display:flex;align-items:center;justify-content:center;gap:5px}
+.btn-add:active{background:var(--card2)}
+.btn-del{background:transparent;border:none;color:var(--text3);cursor:pointer;font-size:18px;line-height:1;padding:2px 4px;border-radius:4px}
+.btn-del:active{color:var(--red);background:rgba(233,69,96,.1)}
+
+/* METRIC */
+.metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.metric{background:var(--card2);border-radius:var(--radius-sm);padding:10px 11px}
+.metric .m-lbl{font-size:10px;color:var(--text3);margin-bottom:3px;text-transform:uppercase;letter-spacing:.4px}
+.metric .m-val{font-size:18px;font-weight:600}
+
+/* BAR */
+.bar-wrap{height:8px;border-radius:4px;overflow:hidden;background:var(--card2);border:1px solid var(--border);margin:8px 0}
+.bar-fill{height:100%;border-radius:4px;transition:width .4s}
+
+/* DIVIDER */
+.hr{border:none;border-top:1px solid var(--border);margin:10px 0}
+
+/* TOTALES */
+.total-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0}
+.total-row .tl{font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px}
+.total-row .tv{font-size:13px;font-weight:600}
+
+/* GRAND TOTAL */
+.grand{background:linear-gradient(135deg,var(--card) 0%,var(--card2) 100%);border:1px solid var(--border2);border-radius:var(--radius);padding:14px 16px;margin-top:10px;text-align:center}
+.grand .gl{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.7px;margin-bottom:4px}
+.grand .gv{font-size:32px;font-weight:700;color:var(--gold)}
+
+/* PRES SECCION */
+.pres-sec{border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+
+/* PAGE */
+.page{display:none;padding-top:4px;padding-bottom:16px}
+.page.active{display:block}
+
+/* EMPTY */
+.empty{text-align:center;padding:30px 20px;color:var(--text3);font-size:13px}
+.empty svg{width:40px;height:40px;stroke:var(--border2);margin:0 auto 10px;display:block}
+
+/* TOAST */
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--green2);color:#fff;padding:10px 20px;border-radius:30px;font-size:13px;font-weight:600;z-index:999;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1}
+
+/* EXPORTAR */
+.btn-export{width:calc(100% - 24px);margin:0 12px;padding:14px;background:var(--green);border:none;border-radius:var(--radius);color:#fff;font-size:15px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-export:active{opacity:.85}
+
+/* DIAGRAMA TIRAS */
+.tira-bar{display:flex;height:30px;border-radius:6px;overflow:hidden;border:1px solid var(--border2);margin:5px 0}
+.tira-seg{display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:rgba(255,255,255,.9);border-right:1px solid rgba(0,0,0,.2);overflow:hidden;min-width:2px;flex-shrink:0}
+.tira-waste{flex:1;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--text3)}
+
+/* TOGGLE SECTIONS */
+.toggle-row{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.toggle-pill{padding:5px 13px;border:1px solid var(--border2);border-radius:99px;font-size:11px;font-weight:600;cursor:pointer;color:var(--text3);background:transparent;transition:all .15s}
+.toggle-pill.on{border-color:var(--red);color:var(--red);background:rgba(233,69,96,.1)}
+
+/* HISTORIAL */
+.hist-item{background:var(--card2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:11px 13px;margin-bottom:8px;cursor:pointer}
+.hist-item:active{opacity:.8}
+.hist-item .hi-title{font-size:14px;font-weight:600;margin-bottom:3px}
+.hist-item .hi-meta{font-size:11px;color:var(--text3)}
+.hist-item .hi-total{font-size:15px;font-weight:700;color:var(--gold);margin-top:4px}
+
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="header-title">🔩 Presupuestador</div>
+    <div class="header-sub" id="header-sub">Hierro · Melamina · Materiales · MO</div>
+  </div>
+  <div class="header-btns">
+    <div class="icon-btn" onclick="guardarHistorial()" title="Guardar presupuesto">💾</div>
+    <div class="icon-btn" onclick="nuevoPresupuesto()" title="Nuevo presupuesto">➕</div>
+  </div>
+</div>
+
+<!-- ═══════════════════ PAGES ═══════════════════ -->
+
+<!-- HIERRO -->
+<div class="page active" id="page-hierro">
+  <div class="card">
+    <div class="sec-header"><span class="dot" style="background:var(--orange)"></span>Configuración de la tira</div>
+    <div class="g2" style="margin-bottom:10px">
+      <label><span class="lbl">Longitud tira (m)</span>
+        <input type="number" id="h-tira" value="6" step="0.5" min="0.1" oninput="calcHierro()">
+      </label>
+      <label><span class="lbl">Kerf sierra (mm)</span>
+        <input type="number" id="h-kerf" value="3" step="1" min="0" oninput="calcHierro()">
+      </label>
+    </div>
+    <label><span class="lbl">Precio por tira ($)</span>
+      <div class="prefix-input"><span>$</span><input type="number" id="h-precio-tira" value="0" step="100" min="0" oninput="calcHierro()"></div>
+    </label>
+  </div>
+
+  <div class="card">
+    <div class="sec-header"><span class="dot" style="background:var(--orange)"></span>Cortes necesarios</div>
+    <div class="row-corte" style="margin-bottom:4px">
+      <span></span>
+      <div class="col-hdr">Long. (m)</div>
+      <div class="col-hdr">Cant.</div>
+      <div class="col-hdr">Total</div>
+      <span></span>
+    </div>
+    <div id="h-cortes-list"></div>
+    <button class="btn-add" onclick="addCorte()">＋ Agregar corte</button>
+  </div>
+
+  <div class="card">
+    <div class="sec-header"><span class="dot" style="background:var(--orange)"></span>Insumos por trabajo</div>
+    <div class="g2" style="margin-bottom:10px">
+      <label><span class="lbl">Costo por corte ($)</span>
+        <div class="prefix-input"><span>$</span><input type="number" id="h-costo-corte" value="0" step="10" oninput="calcHierro()"></div>
+      </label>
+      <label><span class="lbl">Insumos fijos ($)</span>
+        <div class="prefix-input"><span>$</span><input type="number" id="h-costo-fijo" value="0" step="100" oninput="calcHierro()"></div>
+      </label>
+    </div>
+    <div id="h-resumen"><div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 7H6a2 2 0 00-2 2v9a2 2 0 002 2h9a2 2 0 002-2v-3M9 7V5a2 2 0 012-2h2a2 2 0 012 2v2M9 7h6"/></svg>Cargá cortes para ver el plan</div></div>
+  </div>
+</div>
+
+<!-- MELAMINA -->
+<div class="page" id="page-melamina">
+  <div class="card">
+    <div class="sec-header"><span class="dot" style="background:var(--blue)"></span>Configuración del tablero</div>
+    <div class="g2" style="margin-bottom:10px">
+      <label><span class="lbl">Ancho tablero (mm)</span>
+        <input type="number" id="m-ancho" value="1830" step="10" oninput="calcMelamina()">
+      </label>
+      <label><span class="lbl">Alto tablero (mm)</span>
+        <input type="number" id="m-alto" value="2750" step="10" oninput="calcMelamina()">
+      </label>
+    </div>
+    <div class="g2">
+      <label><span class="lbl">Precio por tablero ($)</span>
+        <div class="prefix-input"><span>$</span><input type="number" id="m-precio" value="0" step="100" oninput="calcMelamina()"></div>
+      </label>
+      <label><span class="lbl">Kerf sierra (mm)</span>
+        <input type="number" id="m-kerf" value="4" step="1" oninput="calcMelamina()">
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sec-header"><span class="dot" style="background:var(--blue)"></span>Piezas de melamina</div>
+    <div class="row-pieza" style="margin-bottom:4px">
+      <div class="col-hdr">Ancho (mm)</div>
+      <div class="col-hdr">Alto (mm)</div>
+      <div class="col-hdr">Cant.</div>
+      <span></span>
+    </div>
+    <div id="m-piezas-list"></div>
+    <button class="btn-add" onclick="addPieza()">＋ Agregar pieza</button>
+  </div>
+
+  <div class="card">
+    <div class="sec-header"><span class="dot" style="background:var(--blue)"></span>Insumos de melamina</div>
+    <div class="g2" style="margin-bottom:10px">
+      <label><span class="lbl">Herraje / pieza ($)</span>
+        <div class="prefix-input"><span>$</span><input type="number" id="m-herraje" value="0" step="10" oninput="calcMelamina()"></div>
+      </label>
+      <label><span class="lbl">Canto / metro lineal ($)</span>
+        <div class="prefix-input"><span>$</span><input type="number" id="m-canto" value="0" step="10" oninput="calcMelamina()"></div>
+      </label>
+    </div>
+    <div id="m-resumen"><div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 3h18v18H3zM3 9h18M9 21V9"/></svg>Cargá piezas para ver el plan</div></div>
+  </div>
+</div>
+
+<!-- MATERIALES -->
+<div class="page" id="page-materiales">
+  <div class="card">
+    <div class="sec-header"><span class="dot" style="background:var(--green)"></span>Lista de materiales e insumos</div>
+    <div class="row-item" style="margin-bottom:4px">
+      <div class="col-hdr" style="text-align:left">Descripción</div>
+      <div class="col-hdr">$ unit.</div>
+      <div class="col-hdr">Cant.</div>
+      <span></span>
+    </div>
+    <div id="mat-list"></div>
+    <button class="btn-add" onclick="addMat()">＋ Agregar material</button>
+    <div id="mat-subtotal"></div>
+  </div>
+</div>
+
+<!-- MANO DE OBRA -->
+<div class="page" id="page-mo">
+  <div class="card">
+    <div class="sec-header"><span class="dot" style="background:var(--purple)"></span>Mano de obra</div>
+    <div class="row-item" style="margin-bottom:4px">
+      <div class="col-hdr" style="text-align:left">Concepto</div>
+      <div class="col-hdr">$ unit./hs</div>
+      <div class="col-hdr">Cant./hs</div>
+      <span></span>
+    </div>
+    <div id="mo-list"></div>
+    <button class="btn-add" onclick="addMO()">＋ Agregar concepto</button>
+    <div id="mo-subtotal"></div>
+  </div>
+</div>
+
+<!-- PRESUPUESTO -->
+<div class="page" id="page-presupuesto">
+  <div class="card">
+    <div class="sec-header"><span class="dot" style="background:var(--red)"></span>Detalle por sección</div>
+    <div id="pres-secciones"><div class="empty">Cargá datos en las otras secciones</div></div>
+    <div class="bar-wrap"><div id="pres-bar" style="display:flex;height:100%;border-radius:4px;overflow:hidden"></div></div>
+  </div>
+
+  <div class="card">
+    <div class="sec-header"><span class="dot" style="background:var(--red)"></span>Costo por sección / tipo</div>
+    <div id="pres-costo-seccion"><div class="empty" style="padding:10px">Sin datos</div></div>
+  </div>
+
+  <div class="card">
+    <div class="sec-header"><span class="dot" style="background:var(--red)"></span>Ajustes finales</div>
+    <div class="g2" style="margin-bottom:10px">
+      <label><span class="lbl">Descuento (%)</span>
+        <input type="number" id="p-descuento" value="0" step="1" min="0" max="100" oninput="calcPresupuesto()">
+      </label>
+      <label><span class="lbl">Margen / ganancia (%)</span>
+        <input type="number" id="p-ganancia" value="0" step="1" min="0" oninput="calcPresupuesto()">
+      </label>
+    </div>
+    <label><span class="lbl">Descripción del trabajo</span>
+      <textarea id="p-notas" placeholder="Ej: Mueble de cocina 3 cuerpos, estructura hierro 25×25, frentes melamina..."></textarea>
+    </label>
+    <div id="pres-totales"></div>
+  </div>
+
+  <button class="btn-export" onclick="exportarTexto()">📋 Copiar presupuesto al portapapeles</button>
+
+  <div class="card" style="margin-top:10px">
+    <div class="sec-header"><span class="dot" style="background:var(--text3)"></span>Presupuestos guardados</div>
+    <div id="hist-list"><div class="empty" style="padding:10px">Guardá presupuestos con 💾 arriba</div></div>
+  </div>
+</div>
+
+<!-- HISTORIAL -->
+<div class="page" id="page-historial" style="display:none"></div>
+
+<!-- NAV -->
+<nav class="nav">
+  <button class="nav-btn active" onclick="goTo('hierro')" id="nav-hierro">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
+    Hierro
+  </button>
+  <button class="nav-btn" onclick="goTo('melamina')" id="nav-melamina">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+    Melamina
+  </button>
+  <button class="nav-btn" onclick="goTo('materiales')" id="nav-materiales">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 7H4a2 2 0 00-2 2v6a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2zM16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg>
+    Materiales
+  </button>
+  <button class="nav-btn" onclick="goTo('mo')" id="nav-mo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z"/></svg>
+    Mano obra
+  </button>
+  <button class="nav-btn" onclick="goTo('presupuesto');calcPresupuesto()" id="nav-presupuesto">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+    Presupuesto
+  </button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════════════
+var S = {
+  cortes:     [{long:0.5,cant:4},{long:1.2,cant:6},{long:0.8,cant:3},{long:2.4,cant:2}],
+  piezas:     [{ancho:600,alto:800,cant:2},{ancho:300,alto:800,cant:4},{ancho:600,alto:400,cant:2}],
+  materiales: [{desc:'Bisagras',precio:800,cant:4},{desc:'Tornillos pase',precio:300,cant:2}],
+  mo:         [{desc:'Armado y soldadura',precio:8000,cant:1}],
+  totHierro:0, totMelamina:0, totMat:0, totMO:0,
+  nTirasH:0, nTablerosM:0, metrosNecH:0
+};
+
+var COLORS = ['#e67e22','#3498db','#27ae60','#9b59b6','#e94560','#1abc9c','#f39c12','#e74c3c','#16a085','#d35400'];
+
+// ══════════════════════════════════════════════════════════
+//  NAV
+// ══════════════════════════════════════════════════════════
+function goTo(page) {
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active')});
+  document.querySelectorAll('.nav-btn').forEach(function(b){b.classList.remove('active')});
+  var pg = document.getElementById('page-'+page);
+  if(pg) pg.classList.add('active');
+  var nb = document.getElementById('nav-'+page);
+  if(nb) nb.classList.add('active');
+}
+
+// ══════════════════════════════════════════════════════════
+//  UTILS
+// ══════════════════════════════════════════════════════════
+function $id(id){return document.getElementById(id)}
+function fmt(n){return Number(n).toLocaleString('es-AR',{minimumFractionDigits:0,maximumFractionDigits:0})}
+function fmtP(n){return '$'+fmt(Math.round(n))}
+function fmtDec(n,d){return Number(n).toFixed(d||2)}
+function toast(msg){
+  var t=$id('toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(function(){t.classList.remove('show')},2500)
+}
+
+// ══════════════════════════════════════════════════════════
+//  HIERRO — FFD
+// ══════════════════════════════════════════════════════════
+function ffd(longTira, kerf, piezas) {
+  var sorted = piezas.slice().sort(function(a,b){return b-a});
+  var tiras = [];
+  sorted.forEach(function(p){
+    var ok = false;
+    for(var t=0;t<tiras.length;t++){
+      var usado = tiras[t].reduce(function(s,x){return s+x+kerf},0);
+      if(usado+p <= longTira+0.0001){tiras[t].push(p);ok=true;break}
+    }
+    if(!ok) tiras.push([p]);
+  });
+  return tiras;
+}
+
+function renderCortes(){
+  var html='';
+  S.cortes.forEach(function(c,i){
+    var tot=(c.long||0)*(c.cant||0);
+    html+='<div class="row-corte">';
+    html+='<span style="font-size:10px;font-weight:700;color:'+COLORS[i%COLORS.length]+';text-align:center">'+(i+1)+'</span>';
+    html+='<input type="number" placeholder="ej: 1.20" value="'+(c.long||'')+'" step="0.01" min="0" oninput="upCorte('+i+',\'long\',this.value)">';
+    html+='<input type="number" placeholder="cant." value="'+(c.cant||'')+'" step="1" min="0" oninput="upCorte('+i+',\'cant\',this.value)">';
+    html+='<span style="text-align:right;font-size:11px;color:'+(tot>0?'var(--text)':'var(--text3)')+'">'+( tot>0?fmtDec(tot,2)+'m':'—')+'</span>';
+    html+='<button class="btn-del" onclick="delCorte('+i+')" aria-label="Eliminar">×</button>';
+    html+='</div>';
+  });
+  $id('h-cortes-list').innerHTML=html;
+  calcHierro();
+}
+function upCorte(i,k,v){S.cortes[i][k]=v===''?'':parseFloat(v)||0;calcHierro()}
+function addCorte(){S.cortes.push({long:'',cant:''});renderCortes()}
+function delCorte(i){S.cortes.splice(i,1);renderCortes()}
+
+function calcHierro(){
+  var longTira = parseFloat($id('h-tira').value)||6;
+  var kerfMM   = parseFloat($id('h-kerf').value)||3;
+  var kerf     = kerfMM/1000;
+  var precTira = parseFloat($id('h-precio-tira').value)||0;
+  var cCorte   = parseFloat($id('h-costo-corte').value)||0;
+  var cFijo    = parseFloat($id('h-costo-fijo').value)||0;
+
+  var exp=[];
+  S.cortes.forEach(function(c){
+    if(c.long>0&&c.cant>0) for(var j=0;j<c.cant;j++) exp.push(parseFloat(c.long));
+  });
+
+  if(exp.length===0){
+    $id('h-resumen').innerHTML='<div class="empty">Cargá cortes para ver el plan</div>';
+    S.totHierro=0;S.nTirasH=0;S.metrosNecH=0;return;
+  }
+
+  var tiras    = ffd(longTira,kerf,exp);
+  var nTiras   = tiras.length;
+  var nCortes  = exp.length;
+  var mNec     = exp.reduce(function(s,p){return s+p},0);
+  var mComprar = nTiras*longTira;
+  var desperd  = Math.max(0,mComprar-mNec-kerf*nCortes);
+  var aprovech = (mNec/mComprar*100);
+
+  var cMat  = nTiras*precTira;
+  var cCort = nCortes*cCorte;
+  var total = cMat+cCort+cFijo;
+  S.totHierro=total;S.nTirasH=nTiras;S.metrosNecH=mNec;
+
+  // Diagrama de tiras
+  var diagHTML='';
+  tiras.slice(0,8).forEach(function(tira,ti){
+    var usado=tira.reduce(function(s,p){return s+p+kerf},0);
+    var sob=Math.max(0,longTira-usado+kerf);
+    diagHTML+='<div style="margin-bottom:6px">';
+    diagHTML+='<div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-bottom:2px">';
+    diagHTML+='<span>Tira '+(ti+1)+'</span><span>sobrante: '+fmtDec(sob,3)+'m</span></div>';
+    diagHTML+='<div class="tira-bar">';
+    var piIdx={};
+    S.cortes.forEach(function(c,idx){if(c.long>0)piIdx[c.long.toString()]=idx});
+    tira.forEach(function(p){
+      var w=(p/longTira*100).toFixed(1);
+      var ci=piIdx[p.toString()]||0;
+      var col=COLORS[ci%COLORS.length];
+      diagHTML+='<div class="tira-seg" style="width:'+w+'%;background:'+col+'">'+(parseFloat(w)>7?fmtDec(p,2)+'m':'')+'</div>';
+    });
+    if(sob>0.005){
+      var ws=(sob/longTira*100).toFixed(1);
+      diagHTML+='<div class="tira-waste">'+(parseFloat(ws)>8?fmtDec(sob,3)+'m':'')+'</div>';
+    }
+    diagHTML+='</div></div>';
+  });
+  if(tiras.length>8) diagHTML+='<div style="text-align:center;font-size:11px;color:var(--text3)">... y '+(tiras.length-8)+' tiras más</div>';
+
+  $id('h-resumen').innerHTML=
+    '<div class="metric-grid">'+
+    '<div class="metric"><div class="m-lbl">Tiras a comprar</div><div class="m-val" style="color:var(--orange)">'+nTiras+' × '+longTira+'m</div></div>'+
+    '<div class="metric"><div class="m-lbl">Aprovechamiento</div><div class="m-val" style="color:'+(aprovech>=85?'var(--green2)':aprovech>=70?'var(--orange)':'var(--red)')+'">'+aprovech.toFixed(1)+'%</div></div>'+
+    '<div class="metric"><div class="m-lbl">Metros necesarios</div><div class="m-val" style="font-size:15px">'+fmtDec(mNec,2)+' m</div></div>'+
+    '<div class="metric"><div class="m-lbl">Desperdicio</div><div class="m-val" style="font-size:15px;color:var(--text2)">'+fmtDec(desperd,3)+' m</div></div>'+
+    '</div>'+
+    diagHTML+
+    '<div class="hr"></div>'+
+    '<div class="total-row"><span class="tl">Material</span><span class="tv">'+fmtP(cMat)+'</span></div>'+
+    '<div class="total-row"><span class="tl">Insumos por corte</span><span class="tv">'+fmtP(cCort)+'</span></div>'+
+    '<div class="total-row"><span class="tl">Insumos fijos</span><span class="tv">'+fmtP(cFijo)+'</span></div>'+
+    '<div class="hr"></div>'+
+    '<div class="total-row"><span class="tl" style="font-size:13px;font-weight:600">Total hierro</span><span class="tv" style="font-size:17px;color:var(--orange)">'+fmtP(total)+'</span></div>';
+}
+
+// ══════════════════════════════════════════════════════════
+//  MELAMINA
+// ══════════════════════════════════════════════════════════
+function renderPiezas(){
+  var html='';
+  S.piezas.forEach(function(p,i){
+    html+='<div class="row-pieza">';
+    html+='<input type="number" placeholder="ancho mm" value="'+(p.ancho||'')+'" step="10" oninput="upPieza('+i+',\'ancho\',this.value)">';
+    html+='<input type="number" placeholder="alto mm" value="'+(p.alto||'')+'" step="10" oninput="upPieza('+i+',\'alto\',this.value)">';
+    html+='<input type="number" placeholder="cant." value="'+(p.cant||'')+'" step="1" min="0" oninput="upPieza('+i+',\'cant\',this.value)">';
+    html+='<button class="btn-del" onclick="delPieza('+i+')" aria-label="Eliminar">×</button>';
+    html+='</div>';
+  });
+  $id('m-piezas-list').innerHTML=html;
+  calcMelamina();
+}
+function upPieza(i,k,v){S.piezas[i][k]=v===''?'':parseFloat(v)||0;calcMelamina()}
+function addPieza(){S.piezas.push({ancho:'',alto:'',cant:1});renderPiezas()}
+function delPieza(i){S.piezas.splice(i,1);renderPiezas()}
+
+function calcMelamina(){
+  var ancho  = parseFloat($id('m-ancho').value)||1830;
+  var alto   = parseFloat($id('m-alto').value)||2750;
+  var precio = parseFloat($id('m-precio').value)||0;
+  var kerf   = parseFloat($id('m-kerf').value)||4;
+  var herraje= parseFloat($id('m-herraje').value)||0;
+  var canto  = parseFloat($id('m-canto').value)||0;
+
+  var pv=S.piezas.filter(function(p){return p.ancho>0&&p.alto>0&&p.cant>0});
+  if(pv.length===0){
+    $id('m-resumen').innerHTML='<div class="empty">Cargá piezas para ver el plan</div>';
+    S.totMelamina=0;S.nTablerosM=0;return;
+  }
+
+  var areaTbl   = (ancho*alto)/1e6;
+  var areaPzs   = pv.reduce(function(s,p){return s+(p.ancho+kerf)*(p.alto+kerf)*p.cant/1e6},0);
+  var nTbl      = Math.ceil(areaPzs/areaTbl);
+  var aprovech  = Math.min(100,areaPzs/(nTbl*areaTbl)*100);
+  var totPzs    = pv.reduce(function(s,p){return s+p.cant},0);
+  var perimTotal= pv.reduce(function(s,p){return s+2*(p.ancho+p.alto)/1000*p.cant},0);
+
+  var cMat  = nTbl*precio;
+  var cHerr = totPzs*herraje;
+  var cCant = perimTotal*canto;
+  var total = cMat+cHerr+cCant;
+  S.totMelamina=total;S.nTablerosM=nTbl;
+
+  $id('m-resumen').innerHTML=
+    '<div class="metric-grid">'+
+    '<div class="metric"><div class="m-lbl">Tableros necesarios</div><div class="m-val" style="color:var(--blue)">'+nTbl+'</div></div>'+
+    '<div class="metric"><div class="m-lbl">Aprovechamiento est.</div><div class="m-val" style="color:'+(aprovech>=80?'var(--green2)':'var(--orange)')+'">'+aprovech.toFixed(1)+'%</div></div>'+
+    '<div class="metric"><div class="m-lbl">Total de piezas</div><div class="m-val" style="font-size:15px">'+totPzs+' pzas</div></div>'+
+    '<div class="metric"><div class="m-lbl">Perímetro total</div><div class="m-val" style="font-size:15px">'+fmtDec(perimTotal,2)+' m</div></div>'+
+    '</div>'+
+    '<div style="margin-bottom:8px">'+
+    '<div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-bottom:3px"><span>Área piezas: '+fmtDec(areaPzs,3)+' m²</span><span>Área tableros: '+fmtDec(nTbl*areaTbl,2)+' m²</span></div>'+
+    '<div class="bar-wrap"><div class="bar-fill" style="width:'+aprovech.toFixed(1)+'%;background:var(--blue)"></div></div>'+
+    '</div>'+
+    '<div class="hr"></div>'+
+    '<div class="total-row"><span class="tl">Material</span><span class="tv">'+fmtP(cMat)+'</span></div>'+
+    '<div class="total-row"><span class="tl">Herraje / tarugos</span><span class="tv">'+fmtP(cHerr)+'</span></div>'+
+    '<div class="total-row"><span class="tl">Canto</span><span class="tv">'+fmtP(cCant)+'</span></div>'+
+    '<div class="hr"></div>'+
+    '<div class="total-row"><span class="tl" style="font-size:13px;font-weight:600">Total melamina</span><span class="tv" style="font-size:17px;color:var(--blue)">'+fmtP(total)+'</span></div>';
+}
+
+// ══════════════════════════════════════════════════════════
+//  MATERIALES
+// ══════════════════════════════════════════════════════════
+function renderMat(){
+  var html='';
+  S.materiales.forEach(function(m,i){
+    html+='<div class="row-item">';
+    html+='<input type="text" placeholder="Descripción" value="'+(m.desc||'')+'" oninput="upMat('+i+',\'desc\',this.value)">';
+    html+='<div class="prefix-input" style="border-radius:var(--radius-sm);overflow:hidden"><span style="padding:9px 6px;font-size:12px;background:var(--border);color:var(--text3)">$</span><input type="number" style="border:none;background:transparent;flex:1;min-width:0;border-radius:0" value="'+(m.precio||'')+'" step="100" placeholder="precio" oninput="upMat('+i+',\'precio\',this.value)"></div>';
+    html+='<input type="number" placeholder="cant." value="'+(m.cant||'')+'" step="1" oninput="upMat('+i+',\'cant\',this.value)">';
+    html+='<button class="btn-del" onclick="delMat('+i+')" aria-label="Eliminar">×</button>';
+    html+='</div>';
+  });
+  $id('mat-list').innerHTML=html;
+  calcMat();
+}
+function upMat(i,k,v){S.materiales[i][k]=k==='desc'?v:(v===''?'':parseFloat(v)||0);calcMat()}
+function addMat(){S.materiales.push({desc:'',precio:'',cant:1});renderMat()}
+function delMat(i){S.materiales.splice(i,1);renderMat()}
+function calcMat(){
+  var tot=S.materiales.reduce(function(s,m){return s+(m.precio||0)*(m.cant||0)},0);
+  S.totMat=tot;
+  var rows=S.materiales.filter(function(m){return m.precio>0}).map(function(m){
+    return '<div class="total-row"><span class="tl">'+(m.desc||'—')+'</span><span class="tv">'+fmtP((m.precio||0)*(m.cant||0))+'</span></div>';
+  }).join('');
+  $id('mat-subtotal').innerHTML=rows
+    ?rows+'<div class="hr"></div><div class="total-row"><span class="tl" style="font-weight:600">Subtotal materiales</span><span class="tv" style="color:var(--green2);font-size:16px">'+fmtP(tot)+'</span></div>'
+    :'';
+}
+
+// ══════════════════════════════════════════════════════════
+//  MANO DE OBRA
+// ══════════════════════════════════════════════════════════
+function renderMO(){
+  var html='';
+  S.mo.forEach(function(m,i){
+    html+='<div class="row-item">';
+    html+='<input type="text" placeholder="Concepto" value="'+(m.desc||'')+'" oninput="upMO('+i+',\'desc\',this.value)">';
+    html+='<div class="prefix-input" style="border-radius:var(--radius-sm);overflow:hidden"><span style="padding:9px 6px;font-size:12px;background:var(--border);color:var(--text3)">$</span><input type="number" style="border:none;background:transparent;flex:1;min-width:0;border-radius:0" value="'+(m.precio||'')+'" step="100" placeholder="precio" oninput="upMO('+i+',\'precio\',this.value)"></div>';
+    html+='<input type="number" placeholder="cant/hs" value="'+(m.cant||'')+'" step="0.5" oninput="upMO('+i+',\'cant\',this.value)">';
+    html+='<button class="btn-del" onclick="delMO('+i+')" aria-label="Eliminar">×</button>';
+    html+='</div>';
+  });
+  $id('mo-list').innerHTML=html;
+  calcMO();
+}
+function upMO(i,k,v){S.mo[i][k]=k==='desc'?v:(v===''?'':parseFloat(v)||0);calcMO()}
+function addMO(){S.mo.push({desc:'',precio:'',cant:1});renderMO()}
+function delMO(i){S.mo.splice(i,1);renderMO()}
+function calcMO(){
+  var tot=S.mo.reduce(function(s,m){return s+(m.precio||0)*(m.cant||0)},0);
+  S.totMO=tot;
+  var rows=S.mo.filter(function(m){return m.precio>0}).map(function(m){
+    return '<div class="total-row"><span class="tl">'+(m.desc||'—')+'</span><span class="tv">'+fmtP((m.precio||0)*(m.cant||0))+'</span></div>';
+  }).join('');
+  $id('mo-subtotal').innerHTML=rows
+    ?rows+'<div class="hr"></div><div class="total-row"><span class="tl" style="font-weight:600">Subtotal mano de obra</span><span class="tv" style="color:var(--purple2);font-size:16px">'+fmtP(tot)+'</span></div>'
+    :'';
+}
+
+// ══════════════════════════════════════════════════════════
+//  PRESUPUESTO
+// ══════════════════════════════════════════════════════════
+function calcPresupuesto(){
+  var desc    = parseFloat($id('p-descuento').value)||0;
+  var gan     = parseFloat($id('p-ganancia').value)||0;
+  var subtotal= S.totHierro+S.totMelamina+S.totMat+S.totMO;
+  var mDesc   = subtotal*(desc/100);
+  var base    = subtotal-mDesc;
+  var mGan    = base*(gan/100);
+  var total   = base+mGan;
+
+  var secs=[
+    {lbl:'Hierro / estructura', val:S.totHierro,   col:'var(--orange)'},
+    {lbl:'Melamina',            val:S.totMelamina,  col:'var(--blue)'},
+    {lbl:'Materiales',          val:S.totMat,       col:'var(--green)'},
+    {lbl:'Mano de obra',        val:S.totMO,        col:'var(--purple)'},
+  ].filter(function(s){return s.val>0});
+
+  // Secciones
+  var secHTML = secs.length===0
+    ? '<div class="empty">Cargá datos en las otras secciones</div>'
+    : secs.map(function(s){
+        var pct=subtotal>0?(s.val/subtotal*100):0;
+        return '<div class="pres-sec" style="background:'+s.col+'18;border:1px solid '+s.col+'44">'+
+          '<span style="font-size:13px;font-weight:600;color:'+s.col+'">'+s.lbl+'</span>'+
+          '<div style="text-align:right"><span style="font-size:15px;font-weight:700;color:'+s.col+'">'+fmtP(s.val)+'</span>'+
+          '<span style="display:block;font-size:10px;color:var(--text3)">'+pct.toFixed(0)+'%</span></div></div>';
+      }).join('');
+  $id('pres-secciones').innerHTML=secHTML;
+
+  // Barra
+  var barHTML=secs.map(function(s){
+    return '<div style="flex:'+(s.val/Math.max(subtotal,1))+';background:'+s.col+'"></div>';
+  }).join('');
+  $id('pres-bar').innerHTML=barHTML;
+
+  // Costo por sección de cortes
+  var csHTML='';
+  if(S.totHierro>0&&S.metrosNecH>0){
+    csHTML+='<div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Hierro — costo por tipo de corte</div>';
+    S.cortes.forEach(function(c,i){
+      if(c.long>0&&c.cant>0){
+        var cu=S.totHierro>0?(c.long/S.metrosNecH)*S.totHierro:0;
+        csHTML+='<div class="total-row" style="padding:3px 0">'+
+          '<span class="tl"><span style="background:'+COLORS[i%COLORS.length]+';color:#fff;border-radius:4px;padding:1px 6px;font-size:10px;font-weight:700">T'+(i+1)+'</span> '+c.long+'m ×'+c.cant+'</span>'+
+          '<span class="tv"><span style="color:var(--text2);font-size:11px">'+fmtP(cu)+'/pza</span> = '+fmtP(cu*c.cant)+'</span></div>';
+      }
+    });
+  }
+  if(S.totMelamina>0){
+    if(csHTML) csHTML+='<div class="hr"></div>';
+    csHTML+='<div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Melamina — costo por tipo de pieza</div>';
+    var areaTot=S.piezas.filter(function(p){return p.ancho>0&&p.alto>0&&p.cant>0}).reduce(function(s,p){return s+p.ancho*p.alto*p.cant/1e6},0);
+    S.piezas.forEach(function(p,i){
+      if(p.ancho>0&&p.alto>0&&p.cant>0){
+        var areaPieza=p.ancho*p.alto/1e6;
+        var cu=areaTot>0?(areaPieza/areaTot)*S.totMelamina:0;
+        csHTML+='<div class="total-row" style="padding:3px 0">'+
+          '<span class="tl"><span style="background:var(--blue);color:#fff;border-radius:4px;padding:1px 6px;font-size:10px;font-weight:700">P'+(i+1)+'</span> '+p.ancho+'×'+p.alto+'mm ×'+p.cant+'</span>'+
+          '<span class="tv"><span style="color:var(--text2);font-size:11px">'+fmtP(cu)+'/pza</span> = '+fmtP(cu*p.cant)+'</span></div>';
+      }
+    });
+  }
+  $id('pres-costo-seccion').innerHTML=csHTML||'<div class="empty" style="padding:10px">Sin datos de hierro o melamina</div>';
+
+  // Totales
+  var totHTML='<div class="hr"></div>'+
+    '<div class="total-row"><span class="tl" style="font-size:13px">Subtotal</span><span class="tv" style="font-size:15px">'+fmtP(subtotal)+'</span></div>';
+  if(desc>0) totHTML+='<div class="total-row"><span class="tl" style="color:var(--green)">Descuento ('+desc+'%)</span><span class="tv" style="color:var(--green)">− '+fmtP(mDesc)+'</span></div>';
+  if(gan>0)  totHTML+='<div class="total-row"><span class="tl">Margen ('+gan+'%)</span><span class="tv">+ '+fmtP(mGan)+'</span></div>';
+  totHTML+='<div class="grand"><div class="gl">Total del presupuesto</div><div class="gv">'+fmtP(total)+'</div></div>';
+  $id('pres-totales').innerHTML=totHTML;
+
+  renderHistorial();
+}
+
+// ══════════════════════════════════════════════════════════
+//  HISTORIAL (localStorage)
+// ══════════════════════════════════════════════════════════
+function guardarHistorial(){
+  var total=S.totHierro+S.totMelamina+S.totMat+S.totMO;
+  if(total===0){toast('⚠️ No hay datos para guardar');return}
+  var hist=JSON.parse(localStorage.getItem('presupuestos')||'[]');
+  var notas=$id('p-notas').value||'Sin descripción';
+  hist.unshift({
+    id:Date.now(), fecha:new Date().toLocaleDateString('es-AR'),
+    notas:notas, total:total,
+    totH:S.totHierro, totM:S.totMelamina, totMat:S.totMat, totMO:S.totMO,
+    state: JSON.parse(JSON.stringify(S))
+  });
+  if(hist.length>20) hist=hist.slice(0,20);
+  localStorage.setItem('presupuestos',JSON.stringify(hist));
+  toast('✓ Presupuesto guardado');
+  renderHistorial();
+}
+
+function cargarHistorial(id){
+  var hist=JSON.parse(localStorage.getItem('presupuestos')||'[]');
+  var item=hist.find(function(h){return h.id===id});
+  if(!item){toast('No encontrado');return}
+  // Restaurar state
+  S.cortes=item.state.cortes;S.piezas=item.state.piezas;
+  S.materiales=item.state.materiales;S.mo=item.state.mo;
+  // Re-sincronizar campos
+  if(item.state.h_tira) $id('h-tira').value=item.state.h_tira;
+  renderCortes();renderPiezas();renderMat();renderMO();
+  goTo('presupuesto');calcPresupuesto();
+  toast('✓ Presupuesto cargado');
+}
+
+function borrarHistorial(id,ev){
+  ev.stopPropagation();
+  var hist=JSON.parse(localStorage.getItem('presupuestos')||'[]');
+  hist=hist.filter(function(h){return h.id!==id});
+  localStorage.setItem('presupuestos',JSON.stringify(hist));
+  renderHistorial();toast('Eliminado');
+}
+
+function renderHistorial(){
+  var hist=JSON.parse(localStorage.getItem('presupuestos')||'[]');
+  if(hist.length===0){$id('hist-list').innerHTML='<div class="empty" style="padding:10px">Guardá presupuestos con 💾 arriba</div>';return}
+  var html=hist.map(function(h){
+    return '<div class="hist-item" onclick="cargarHistorial('+h.id+')">'+
+      '<div style="display:flex;justify-content:space-between;align-items:start">'+
+      '<div><div class="hi-title">'+h.notas.substring(0,40)+(h.notas.length>40?'…':'')+'</div>'+
+      '<div class="hi-meta">'+h.fecha+'  ·  H:'+fmtP(h.totH||0)+'  M:'+fmtP(h.totM||0)+'  Mat:'+fmtP(h.totMat||0)+'  MO:'+fmtP(h.totMO||0)+'</div>'+
+      '<div class="hi-total">'+fmtP(h.total)+'</div></div>'+
+      '<button onclick="borrarHistorial('+h.id+',event)" style="background:transparent;border:none;color:var(--text3);cursor:pointer;font-size:18px;padding:4px">×</button>'+
+      '</div></div>';
+  }).join('');
+  $id('hist-list').innerHTML=html;
+}
+
+// ══════════════════════════════════════════════════════════
+//  EXPORTAR TEXTO
+// ══════════════════════════════════════════════════════════
+function exportarTexto(){
+  var total=S.totHierro+S.totMelamina+S.totMat+S.totMO;
+  var desc=parseFloat($id('p-descuento').value)||0;
+  var gan=parseFloat($id('p-ganancia').value)||0;
+  var base=total-total*(desc/100);
+  var final=base+base*(gan/100);
+  var notas=$id('p-notas').value||'';
+
+  var txt='════════════════════════════\n';
+  txt+='     PRESUPUESTO DE OBRA\n';
+  txt+='════════════════════════════\n';
+  if(notas) txt+=notas+'\n';
+  txt+='Fecha: '+new Date().toLocaleDateString('es-AR')+'\n\n';
+
+  if(S.totHierro>0){
+    txt+='📐 HIERRO / ESTRUCTURA\n';
+    var longT=$id('h-tira').value;
+    txt+='  Tiras ('+S.nTirasH+' × '+longT+'m): '+fmtP(S.nTirasH*(parseFloat($id('h-precio-tira').value)||0))+'\n';
+    S.cortes.forEach(function(c,i){
+      if(c.long>0&&c.cant>0) txt+='  T'+(i+1)+': '+c.long+'m × '+c.cant+' pzas\n';
+    });
+    txt+='  SUBTOTAL: '+fmtP(S.totHierro)+'\n\n';
+  }
+  if(S.totMelamina>0){
+    txt+='🪵 MELAMINA\n';
+    txt+='  Tableros: '+S.nTablerosM+'\n';
+    S.piezas.forEach(function(p,i){
+      if(p.ancho>0&&p.alto>0&&p.cant>0) txt+='  P'+(i+1)+': '+p.ancho+'×'+p.alto+'mm × '+p.cant+'\n';
+    });
+    txt+='  SUBTOTAL: '+fmtP(S.totMelamina)+'\n\n';
+  }
+  if(S.totMat>0){
+    txt+='📦 MATERIALES\n';
+    S.materiales.forEach(function(m){
+      if(m.precio>0) txt+='  '+( m.desc||'—')+': '+fmtP((m.precio||0)*(m.cant||0))+'\n';
+    });
+    txt+='  SUBTOTAL: '+fmtP(S.totMat)+'\n\n';
+  }
+  if(S.totMO>0){
+    txt+='👷 MANO DE OBRA\n';
+    S.mo.forEach(function(m){
+      if(m.precio>0) txt+='  '+(m.desc||'—')+': '+fmtP((m.precio||0)*(m.cant||0))+'\n';
+    });
+    txt+='  SUBTOTAL: '+fmtP(S.totMO)+'\n\n';
+  }
+
+  txt+='────────────────────────────\n';
+  txt+='Subtotal: '+fmtP(total)+'\n';
+  if(desc>0) txt+='Descuento ('+desc+'%): -'+fmtP(total*(desc/100))+'\n';
+  if(gan>0)  txt+='Margen ('+gan+'%): +'+fmtP(base*(gan/100))+'\n';
+  txt+='════════════════════════════\n';
+  txt+='TOTAL: '+fmtP(final)+'\n';
+  txt+='════════════════════════════\n';
+
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(txt).then(function(){
+      toast('✓ Copiado al portapapeles');
+    });
+  } else {
+    var ta=document.createElement('textarea');
+    ta.value=txt;document.body.appendChild(ta);ta.select();
+    document.execCommand('copy');document.body.removeChild(ta);
+    toast('✓ Copiado');
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  NUEVO PRESUPUESTO
+// ══════════════════════════════════════════════════════════
+function nuevoPresupuesto(){
+  if(!confirm('¿Nuevo presupuesto? Se borran los datos actuales (guardá primero si querés conservarlos)')) return;
+  S.cortes=[{long:'',cant:''},{long:'',cant:''},{long:'',cant:''}];
+  S.piezas=[{ancho:'',alto:'',cant:''},{ancho:'',alto:'',cant:''}];
+  S.materiales=[{desc:'',precio:'',cant:1}];
+  S.mo=[{desc:'',precio:'',cant:1}];
+  S.totHierro=S.totMelamina=S.totMat=S.totMO=0;
+  ['h-precio-tira','h-costo-corte','h-costo-fijo','m-precio','m-herraje','m-canto','p-descuento','p-ganancia'].forEach(function(id){
+    var el=$id(id);if(el)el.value=0;
+  });
+  $id('p-notas').value='';
+  renderCortes();renderPiezas();renderMat();renderMO();
+  goTo('hierro');toast('Presupuesto nuevo listo');
+}
+
+// ══════════════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════════════
+renderCortes();
+renderPiezas();
+renderMat();
+renderMO();
+calcHierro();
+calcMelamina();
+calcMat();
+calcMO();
+renderHistorial();
+
+// PWA — Service Worker inline para funcionar offline
+if('serviceWorker' in navigator){
+  var swCode = `
+self.addEventListener('install',function(e){self.skipWaiting()});
+self.addEventListener('activate',function(e){e.waitUntil(self.clients.claim())});
+self.addEventListener('fetch',function(e){e.respondWith(caches.match(e.request).then(function(r){return r||fetch(e.request)}))});
+`;
+  var blob = new Blob([swCode],{type:'application/javascript'});
+  var swUrl = URL.createObjectURL(blob);
+  navigator.serviceWorker.register(swUrl).catch(function(){});
+}
+</script>
+</body>
+</html>
